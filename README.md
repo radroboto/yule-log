@@ -18,6 +18,7 @@ Everything you set up (scenes, uploaded videos, sign-in) stays in your own brows
 - **Mac:** open the page in Safari, choose File, then **Add to Dock**.
 
 ## How to use it
+- **Quickest way:** play music in Spotify like normal, open the page, tap **🎞 Pick video** and choose what's on screen. That's it.
 - **Scenes:** a scene is your music (a Spotify playlist or hand-picked songs) plus the video that plays with it.
   Videos come from three places:
   - **Built in:** fireplace, candlelight, Christmas lights, snowy cabin, snowfall, northern lights, starry night, rain on the window.

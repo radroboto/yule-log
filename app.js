@@ -457,7 +457,8 @@ function sceneFor(trackId, contextUri) {
 }
 function visualFor(trackId, contextUri) {
   const sc = sceneFor(trackId, contextUri);
-  return sc?.songs?.[trackId]?.video || sc?.video || settings.defaultVideo || { type: 'fire' };
+  if (!sc) return settings.songVideos?.[trackId] || settings.defaultVideo || { type: 'fire' };
+  return sc.songs?.[trackId]?.video || sc.video || settings.defaultVideo || { type: 'fire' };
 }
 function renderNowPlaying(t) {
   $('#np-title').textContent = t ? t.name : 'Nothing playing';
@@ -573,6 +574,13 @@ $('#btn-full').onclick = () => {
 $('#btn-scenes').onclick = () => openPanel('scenes');
 $('#btn-device').onclick = pickDevice;
 $('#btn-songvideo').onclick = songVideoDialog;
+// Simple mode: keep whatever Spotify is playing, just change the video.
+$('#btn-video').onclick = async () => {
+  const v = await pickVideo(settings.activeScene ? null : settings.defaultVideo, 'What should play on screen?');
+  if (!v) return;
+  settings.defaultVideo = v; settings.activeScene = null; saveSettings(); renderScenes();
+  currentVisualKey = ''; showVisual(visualFor(state.trackId, state.context), true);
+};
 
 // hide controls after a few seconds of no input
 let idleTimer;
@@ -672,7 +680,7 @@ function pickVideo(current, title, allowNone) {
     let choice = current ? { ...current } : null;
     const box = el(`<div id="vp" class="card" style="position:fixed;z-index:50;left:50%;top:50%;transform:translate(-50%,-50%);width:min(720px,96vw)">
       <h2>${esc(title || 'Choose the video')}</h2>
-      ${allowNone ? '<button class="vopt" data-none="1">Use the scene\'s video</button>' : ''}
+      ${allowNone ? '<button class="vopt" data-none="1">No special video for this song (use the main one)</button>' : ''}
       <h3>Built in</h3><div class="tiles" id="vp-built"></div>
       <h3>My videos</h3><div class="tiles" id="vp-lib"></div>
       <h3>Add a new video</h3>
@@ -836,13 +844,20 @@ async function editScene(orig) {
 async function songVideoDialog() {
   if (!state.track) return toast('Play a song first');
   const t = slimTrack(state.track);
-  let sc = sceneFor(t.id, state.context);
-  if (!sc) { toast('Make or play a scene first, then you can set videos per song'); return openPanel('scenes'); }
-  const o = sc.songs?.[t.id] || {};
-  const v = await pickVideo(o.video, `Video for "${t.name}" in ${sc.name}`, true);
-  if (v === undefined) return;
-  sc.songs = sc.songs || {}; sc.songs[t.id] = { ...(sc.songs[t.id] || {}), name: t.name, artist: t.artist, image: t.image, video: v || undefined };
-  saveScenes(); currentVisualKey = ''; showVisual(visualFor(t.id, state.context)); toast('Saved for this song');
+  const sc = sceneFor(t.id, state.context);
+  if (!sc) {   // no scene: remember it for this song everywhere
+    const v = await pickVideo(settings.songVideos?.[t.id], `Video for "${t.name}"`, true);
+    if (v === undefined) return;
+    settings.songVideos = settings.songVideos || {};
+    if (v) settings.songVideos[t.id] = v; else delete settings.songVideos[t.id];
+    saveSettings();
+  } else {
+    const o = sc.songs?.[t.id] || {};
+    const v = await pickVideo(o.video, `Video for "${t.name}" in ${sc.name}`, true);
+    if (v === undefined) return;
+    sc.songs = sc.songs || {}; sc.songs[t.id] = { ...(sc.songs[t.id] || {}), name: t.name, artist: t.artist, image: t.image, video: v || undefined };
+    saveScenes();
+  } currentVisualKey = ''; showVisual(visualFor(t.id, state.context)); toast('Saved for this song');
 }
 
 /* ---------------- settings ---------------- */
@@ -893,5 +908,4 @@ $('#welcome-change').onclick = () => { $('#welcome-setup').classList.remove('hid
   if (!settings.clientId || !store.get('token')) return showWelcome();
   startSdk();
   poll(); setInterval(poll, 3000);
-  if (!scenes.length) openPanel('scenes');
 })();
