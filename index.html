@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Yule Log">
+<meta name="theme-color" content="#0b0705">
+<title>Yule Log</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-512.png">
+<link rel="icon" href="icon-512.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="stage">
+  <canvas id="canvas"></canvas>
+  <video id="video" playsinline muted loop></video>
+  <div id="yt-wrap"><div id="yt"></div></div>
+</div>
+
+<div id="nowplaying" class="hud">
+  <img id="np-art" alt="">
+  <div>
+    <div id="np-title">Nothing playing</div>
+    <div id="np-artist">Pick a scene to start</div>
+  </div>
+</div>
+
+<div id="controls" class="hud">
+  <button id="btn-prev" title="Previous">&#9198;</button>
+  <button id="btn-play" title="Play / pause">&#9199;</button>
+  <button id="btn-next" title="Next">&#9197;</button>
+  <span class="sep"></span>
+  <button id="btn-mv" class="pill" title="Music video mode">Music videos: off</button>
+  <button id="btn-songvideo" class="pill" title="Choose the video for this song">Video for this song</button>
+  <button id="btn-device" class="pill" title="Where the music plays">Speaker</button>
+  <span class="sep"></span>
+  <button id="btn-scenes" class="pill">Scenes</button>
+  <button id="btn-full" title="Full screen">&#x26F6;</button>
+</div>
+
+<div id="toast"></div>
+
+<!-- Slide-in panel -->
+<aside id="panel" class="hidden">
+  <header>
+    <nav>
+      <button data-tab="scenes" class="tab active">Scenes</button>
+      <button data-tab="settings" class="tab">Settings</button>
+    </nav>
+    <button id="panel-close" class="x">&times;</button>
+  </header>
+  <section id="tab-scenes" class="tabpane">
+    <button id="new-scene" class="primary wide">+ New scene</button>
+    <div id="scene-list"></div>
+  </section>
+  <section id="tab-settings" class="tabpane hidden">
+    <h3>Spotify</h3>
+    <p id="acct-line" class="muted"></p>
+    <button id="logout">Sign out of Spotify</button>
+    <label class="row" id="sdk-row"><input type="checkbox" id="opt-sdk"> Play the music in this browser (Mac only, not iPad)</label>
+    <h3>Default background</h3>
+    <p class="muted">Used when the song or playlist has no video of its own.</p>
+    <button id="pick-default"></button>
+    <h3>Music videos</h3>
+    <p class="muted">Optional. With a free YouTube API key the page finds each song's official video by itself. Without one, add a YouTube link per song.</p>
+    <input id="opt-ytkey" placeholder="YouTube Data API key (optional)" autocomplete="off">
+    <h3>Move scenes between devices</h3>
+    <p class="muted">Uploaded video files stay on the device you added them on. Links and built-in backgrounds move with the scenes.</p>
+    <button id="export">Copy scenes</button>
+    <button id="import">Paste scenes</button>
+    <h3>Spotify app ID</h3>
+    <input id="opt-client" placeholder="Client ID" autocomplete="off">
+    <p class="muted">Redirect URI to register: <code id="redirect-uri"></code></p>
+  </section>
+</aside>
+
+<!-- Scene editor -->
+<div id="modal" class="hidden">
+  <div class="card" id="modal-card"></div>
+</div>
+
+<!-- First run -->
+<div id="welcome" class="hidden">
+  <div class="card">
+    <h1>Yule Log</h1>
+    <div id="welcome-setup">
+      <p>One-time setup: paste your Spotify app's Client ID.</p>
+      <input id="welcome-client" placeholder="Spotify Client ID" autocomplete="off">
+      <p class="muted">Redirect URI to register in the Spotify dashboard:<br><code id="welcome-redirect"></code></p>
+      <button id="welcome-save" class="primary wide">Save and sign in</button>
+    </div>
+    <div id="welcome-login" class="hidden">
+      <p>Sign in with Spotify to pick your songs.</p>
+      <button id="welcome-go" class="primary wide">Sign in with Spotify</button>
+      <button id="welcome-change" class="link">Change Client ID</button>
+    </div>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
