@@ -11,7 +11,11 @@ code { font-size: 13px; background: #ffffff14; padding: 2px 6px; border-radius: 
 #video { object-fit: cover; background: #000; display: none; }
 #yt-wrap { display: none; background: #000; }
 #yt-wrap iframe { width: 100%; height: 100%; border: 0; }
-#yt-wrap.ambient iframe { pointer-events: none; transform: scale(1.35); } /* hide YouTube chrome on loops */
+#yt-wrap iframe { pointer-events: none; }   /* taps go to the page so the controls can come back */
+#yt-wrap.ambient iframe { transform: scale(1.35); } /* hide YouTube chrome on loops */
+body.interact #yt-wrap iframe { pointer-events: auto; transform: none; }  /* "Skip ad": let taps reach YouTube */
+body:not(.yt) #btn-ad { display: none; }
+body.interact #btn-ad { background: #e8572a; }
 body.mv #yt-wrap { display: block; }
 
 .hud { position: fixed; z-index: 10; transition: opacity .6s; }

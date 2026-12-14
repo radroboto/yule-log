@@ -574,6 +574,15 @@ $('#btn-full').onclick = () => {
 $('#btn-scenes').onclick = () => openPanel('scenes');
 $('#btn-device').onclick = pickDevice;
 $('#btn-songvideo').onclick = songVideoDialog;
+// Ads: YouTube may show an ad before a video. This lets taps through to YouTube for 20 seconds so its Skip button works.
+let interactTimer;
+$('#btn-ad').onclick = () => {
+  const on = !document.body.classList.contains('interact');
+  document.body.classList.toggle('interact', on); clearTimeout(interactTimer);
+  if (on) { toast('Tap Skip Ad on the video when it shows up. The controls come back in 20 seconds.', 5000);
+    interactTimer = setTimeout(() => { document.body.classList.remove('interact'); wake(); }, 20000); }
+};
+setInterval(() => document.body.classList.toggle('yt', !!ytMode), 1000);
 // Simple mode: keep whatever Spotify is playing, just change the video.
 $('#btn-video').onclick = async () => {
   const v = await pickVideo(settings.activeScene ? null : settings.defaultVideo, 'What should play on screen?');
