@@ -19,7 +19,11 @@ Everything you set up (scenes, uploaded videos, sign-in) stays in your own brows
 
 ## How to use it
 - **Scenes:** a scene is your music (a Spotify playlist or hand-picked songs) plus the video that plays with it.
-  Videos can be the built-in fireplace or snowfall, a video file from the device, an .mp4 link, or any YouTube video (plays muted, on repeat).
+  Videos come from three places:
+  - **Built in:** fireplace, candlelight, Christmas lights, snowy cabin, snowfall, northern lights, starry night, rain on the window.
+  - **My videos:** YouTube videos (play muted, on repeat, so your Spotify music plays over them). Five come preloaded.
+    Paste any YouTube link with a name in the video picker and it's saved here for reuse.
+  - A video file from the device, or an .mp4 link.
 - **Video for this song:** while a song plays, tap it to give that song its own video.
 - **Music videos:** turns on YouTube music videos for the songs in the scene, with sound. Spotify pauses while it's on.
   Add a free YouTube Data API key in Settings to find videos automatically, or paste a YouTube link per song.

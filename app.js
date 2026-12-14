@@ -18,7 +18,7 @@ const store = {
   del(k) { localStorage.removeItem('yl_' + k); },
 };
 let scenes = store.get('scenes', []);
-let settings = Object.assign({ clientId: '', ytKey: '', useSdk: false, defaultVideo: { type: 'fire' }, activeScene: null },
+let settings = Object.assign({ clientId: '', ytKey: '', useSdk: false, defaultVideo: { type: 'fire' }, activeScene: null, library: [] },
   store.get('settings', {}));
 const saveScenes = () => store.set('scenes', scenes);
 const saveSettings = () => store.set('settings', settings);
@@ -183,10 +183,198 @@ function snowAnim() {
     }
   };
 }
+// deterministic pseudo-random so static scenery doesn't jump between frames
+const rnd = (i) => { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+function glowDot(x, y, r, color, alpha) {
+  const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+  g.addColorStop(0, color.replace('A', alpha)); g.addColorStop(1, color.replace('A', 0));
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
+}
+function skyGradient(top, bottom) {
+  const g = ctx.createLinearGradient(0, 0, 0, canvas.height); g.addColorStop(0, top); g.addColorStop(1, bottom);
+  ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = g; ctx.fillRect(0, 0, canvas.width, canvas.height);
+}
+function drawStars(n, now, H) {
+  for (let i = 0; i < n; i++) {
+    const tw = 0.5 + 0.5 * Math.sin(now / (600 + rnd(i) * 900) + i);
+    ctx.fillStyle = `rgba(255,255,255,${0.25 + tw * 0.6 * rnd(i + 5)})`;
+    const r = (0.6 + rnd(i + 9) * 1.4) * (canvas.width / 1400 + 0.4);
+    ctx.fillRect(rnd(i + 1) * canvas.width, rnd(i + 2) * H, r, r);
+  }
+}
+function lightsAnim() {
+  const COLORS = ['255,60,50', '60,220,90', '255,200,60', '70,140,255', '255,245,220', '255,90,200'];
+  return (now) => {
+    const W = canvas.width, H = canvas.height, s = Math.min(W, H) / 900;
+    skyGradient('#07090f', '#140b10');
+    const rows = 5;
+    for (let r = 0; r < rows; r++) {
+      const y0 = H * (0.12 + r * 0.19), sag = 70 * s, spans = 3, n = 34;
+      ctx.strokeStyle = '#1d2a1d'; ctx.lineWidth = 3 * s; ctx.beginPath();
+      for (let i = 0; i <= 120; i++) { const t = i / 120, x = t * W, y = y0 + Math.sin((t * spans) % 1 * Math.PI) * sag;
+        i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
+      ctx.stroke();
+      ctx.globalCompositeOperation = 'lighter';
+      for (let i = 0; i < n; i++) {
+        const t = (i + 0.5) / n, x = t * W, y = y0 + Math.sin((t * spans) % 1 * Math.PI) * sag + 12 * s;
+        const c = COLORS[(i + r * 2) % COLORS.length];
+        const tw = 0.55 + 0.45 * Math.sin(now / (500 + rnd(i * 7 + r) * 1500) + i * 3 + r);
+        glowDot(x, y, 46 * s, `rgba(${c},A)`, 0.35 * tw);
+        glowDot(x, y, 10 * s, `rgba(${c},A)`, 0.95);
+      }
+      ctx.globalCompositeOperation = 'source-over';
+    }
+  };
+}
+function auroraAnim() {
+  return (now) => {
+    const W = canvas.width, H = canvas.height;
+    skyGradient('#020812', '#0b1e2e'); drawStars(220, now, H * 0.7);
+    ctx.globalCompositeOperation = 'lighter';
+    const bands = [['60,255,160', 0.30, 0], ['90,200,255', 0.22, 2], ['180,90,255', 0.18, 4]];
+    for (const [c, yb, ph] of bands) {
+      for (let x = 0; x < W; x += 6) {
+        const t = now / 9000;
+        const y = H * yb + Math.sin(x / W * 5 + t * 3 + ph) * H * 0.06 + Math.sin(x / W * 13 - t * 5 + ph) * H * 0.02;
+        const h = H * (0.18 + 0.1 * Math.sin(x / W * 7 + t * 4 + ph));
+        const a = 0.11 + 0.08 * Math.sin(x / W * 9 + t * 6 + ph);
+        const g = ctx.createLinearGradient(0, y, 0, y + h);
+        g.addColorStop(0, `rgba(${c},0)`); g.addColorStop(0.7, `rgba(${c},${a})`); g.addColorStop(1, `rgba(${c},0)`);
+        ctx.fillStyle = g; ctx.fillRect(x, y, 6, h);
+      }
+    }
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.fillStyle = '#03070c'; ctx.beginPath(); ctx.moveTo(0, H);
+    for (let i = 0; i <= 12; i++) ctx.lineTo(i / 12 * W, H * (0.72 + rnd(i) * 0.12));
+    ctx.lineTo(W, H); ctx.fill();
+    ctx.fillStyle = '#d7e3ee'; ctx.fillRect(0, H * 0.93, W, H * 0.07);
+  };
+}
+function starsAnim() {
+  let shoot = null;
+  return (now) => {
+    const W = canvas.width, H = canvas.height, s = Math.min(W, H) / 900;
+    skyGradient('#03040c', '#162036'); drawStars(380, now, H * 0.8);
+    glowDot(W * 0.8, H * 0.2, 160 * s, 'rgba(255,250,220,A)', 0.18);
+    ctx.fillStyle = '#f4f0dc'; ctx.beginPath(); ctx.arc(W * 0.8, H * 0.2, 46 * s, 0, 7); ctx.fill();
+    if (!shoot && Math.random() < 0.004) shoot = { x: Math.random() * W * 0.6, y: Math.random() * H * 0.3, t: 0 };
+    if (shoot) { shoot.t += 1; const len = 160 * s, x = shoot.x + shoot.t * 14 * s, y = shoot.y + shoot.t * 6 * s;
+      const g = ctx.createLinearGradient(x - len, y - len * 0.43, x, y); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(255,255,255,0.9)');
+      ctx.strokeStyle = g; ctx.lineWidth = 2 * s; ctx.beginPath(); ctx.moveTo(x - len, y - len * 0.43); ctx.lineTo(x, y); ctx.stroke();
+      if (shoot.t > 40) shoot = null; }
+    for (const [yb, col] of [[0.8, '#a9b8cc'], [0.88, '#cdd8e6']]) {
+      ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(0, H);
+      for (let x = 0; x <= W; x += 20) ctx.lineTo(x, H * yb + Math.sin(x / W * 6 + yb * 9) * H * 0.03);
+      ctx.lineTo(W, H); ctx.fill();
+    }
+  };
+}
+function candlesAnim() {
+  return (now) => {
+    const W = canvas.width, H = canvas.height, s = Math.min(W, H) / 900;
+    skyGradient('#060403', '#140b06');
+    const cs = [[0.36, 260, 0], [0.5, 340, 1], [0.64, 220, 2]];
+    ctx.globalCompositeOperation = 'lighter';
+    for (const [xf, h, i] of cs) {
+      const fl = 0.85 + 0.1 * Math.sin(now / 70 + i * 5) + 0.05 * Math.sin(now / 23 + i);
+      glowDot(W * xf, H * 0.8 - h * s - 40 * s, 420 * s * fl, 'rgba(255,140,40,A)', 0.22);
+    }
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.fillStyle = '#1b100a'; ctx.fillRect(0, H * 0.8, W, H * 0.2);
+    for (const [xf, h, i] of cs) {
+      const x = W * xf, top = H * 0.8 - h * s, w = 90 * s;
+      const g = ctx.createLinearGradient(x - w / 2, 0, x + w / 2, 0);
+      g.addColorStop(0, '#9c7a5a'); g.addColorStop(0.5, '#f1e2c8'); g.addColorStop(1, '#8a6a4c');
+      ctx.fillStyle = g; ctx.fillRect(x - w / 2, top, w, h * s);
+      ctx.fillStyle = '#222'; ctx.fillRect(x - 2 * s, top - 14 * s, 4 * s, 14 * s);
+      const sway = Math.sin(now / 160 + i * 2) * 4 * s + Math.sin(now / 47 + i) * 1.5 * s, fh = (62 + Math.sin(now / 90 + i * 3) * 6) * s;
+      ctx.globalCompositeOperation = 'lighter';
+      for (const [k, c] of [[1, 'rgba(255,120,30,0.55)'], [0.7, 'rgba(255,200,80,0.8)'], [0.38, 'rgba(255,250,220,0.95)']]) {
+        ctx.fillStyle = c; ctx.beginPath(); const fw = 15 * s * k, fy = top - 12 * s;
+        ctx.moveTo(x + sway * 1.6, fy - fh * k); ctx.quadraticCurveTo(x + fw * 1.4, fy - fh * k * 0.3, x, fy);
+        ctx.quadraticCurveTo(x - fw * 1.4, fy - fh * k * 0.3, x + sway * 1.6, fy - fh * k); ctx.fill();
+      }
+      ctx.globalCompositeOperation = 'source-over';
+    }
+  };
+}
+function rainAnim() {
+  const drops = Array.from({ length: 140 }, (_, i) => ({ x: Math.random(), y: Math.random(), v: 0.001 + Math.random() * 0.004, r: 0.5 + Math.random() }));
+  return (now) => {
+    const W = canvas.width, H = canvas.height, s = Math.min(W, H) / 900;
+    skyGradient('#0a0c14', '#1a1420');
+    ctx.globalCompositeOperation = 'lighter';
+    const cols = ['255,170,80', '255,90,60', '120,170,255', '255,220,140', '90,230,150'];
+    for (let i = 0; i < 60; i++) glowDot(rnd(i) * W, H * (0.3 + rnd(i + 3) * 0.6), (40 + rnd(i + 7) * 90) * s, `rgba(${cols[i % 5]},A)`,
+      0.12 + 0.05 * Math.sin(now / 1500 + i));
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.fillStyle = 'rgba(20,24,34,0.35)'; ctx.fillRect(0, 0, W, H);
+    for (const d of drops) {
+      d.y += d.v * (1 + d.r); if (d.y > 1.05) { d.y = -0.05; d.x = Math.random(); }
+      const x = d.x * W, y = d.y * H, r = 5 * s * d.r;
+      ctx.fillStyle = 'rgba(200,215,235,0.10)'; ctx.fillRect(x - r * 0.3, y - 60 * s * d.r, r * 0.6, 60 * s * d.r);
+      ctx.fillStyle = 'rgba(220,230,245,0.35)'; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
+    }
+    // window frame
+    ctx.fillStyle = '#0b0807'; const f = 26 * s;
+    ctx.fillRect(0, 0, W, f); ctx.fillRect(0, H - f, W, f); ctx.fillRect(0, 0, f, H); ctx.fillRect(W - f, 0, f, H);
+    ctx.fillRect(W / 2 - f / 2, 0, f, H); ctx.fillRect(0, H / 2 - f / 2, W, f);
+  };
+}
+function cabinAnim() {
+  const flakes = Array.from({ length: 180 }, () => ({ x: Math.random(), y: Math.random(), z: Math.random() }));
+  const smoke = [];
+  return (now) => {
+    const W = canvas.width, H = canvas.height, s = Math.min(W, H) / 900;
+    skyGradient('#050a18', '#1e2a44'); drawStars(120, now, H * 0.5);
+    ctx.fillStyle = '#0c1424';
+    for (let i = 0; i < 14; i++) { const x = rnd(i) * W, h = H * (0.2 + rnd(i + 4) * 0.25), w = h * 0.42;
+      if (Math.abs(x - W / 2) < 260 * s) continue;
+      ctx.beginPath(); ctx.moveTo(x, H * 0.85 - h); ctx.lineTo(x - w / 2, H * 0.86); ctx.lineTo(x + w / 2, H * 0.86); ctx.fill(); }
+    const cx = W / 2, by = H * 0.84, cw = 380 * s, ch = 190 * s;
+    ctx.fillStyle = '#2a1a12'; ctx.fillRect(cx - cw / 2, by - ch, cw, ch);
+    ctx.fillStyle = '#1a100b'; ctx.fillRect(cx + cw * 0.22, by - ch - 120 * s, 40 * s, 100 * s);
+    ctx.fillStyle = '#e8eef6'; ctx.beginPath(); ctx.moveTo(cx - cw / 2 - 40 * s, by - ch + 6 * s); ctx.lineTo(cx, by - ch - 130 * s);
+    ctx.lineTo(cx + cw / 2 + 40 * s, by - ch + 6 * s); ctx.fill();
+    const fl = 0.85 + 0.1 * Math.sin(now / 110) + 0.05 * Math.sin(now / 37);
+    for (const wx of [-0.27, 0.27]) {
+      const x = cx + cw * wx, y = by - ch * 0.62;
+      ctx.globalCompositeOperation = 'lighter'; glowDot(x, y, 150 * s, 'rgba(255,160,60,A)', 0.25 * fl); ctx.globalCompositeOperation = 'source-over';
+      ctx.fillStyle = `rgb(${255 * fl | 0},${185 * fl | 0},90)`; ctx.fillRect(x - 36 * s, y - 30 * s, 72 * s, 60 * s);
+      ctx.fillStyle = '#2a1a12'; ctx.fillRect(x - 2 * s, y - 30 * s, 4 * s, 60 * s); ctx.fillRect(x - 36 * s, y - 2 * s, 72 * s, 4 * s);
+    }
+    ctx.fillStyle = '#140c08'; ctx.fillRect(cx - 30 * s, by - 110 * s, 60 * s, 110 * s);
+    if (Math.random() < 0.3) smoke.push({ x: cx + cw * 0.22 + 20 * s, y: by - ch - 125 * s, a: 0.25, r: 14 * s });
+    for (let i = smoke.length - 1; i >= 0; i--) { const p = smoke[i]; p.y -= 1.1 * s; p.x += (0.5 + Math.sin(p.y / 40)) * s; p.r += 0.35 * s; p.a -= 0.0015;
+      if (p.a <= 0) { smoke.splice(i, 1); continue; } glowDot(p.x, p.y, p.r, 'rgba(180,190,205,A)', p.a); }
+    ctx.fillStyle = '#dfe8f5'; ctx.fillRect(0, H * 0.85, W, H * 0.15);
+    for (const f of flakes) { f.y += 0.0006 + f.z * 0.0016; f.x += Math.sin(now / 1500 + f.z * 10) * 0.0003;
+      if (f.y > 1) { f.y = -0.02; f.x = Math.random(); }
+      ctx.fillStyle = `rgba(255,255,255,${0.35 + f.z * 0.6})`; ctx.beginPath(); ctx.arc(f.x * W, f.y * H, (1 + f.z * 2.5) * (W / 1400 + 0.5), 0, 7); ctx.fill(); }
+  };
+}
+const ANIMS = {
+  fire: { label: '🔥 Fireplace', make: fireAnim },
+  candles: { label: '🕯️ Candlelight', make: candlesAnim },
+  lights: { label: '✨ Christmas lights', make: lightsAnim },
+  cabin: { label: '🏡 Snowy cabin', make: cabinAnim },
+  snow: { label: '❄️ Snowfall', make: snowAnim },
+  aurora: { label: '🌌 Northern lights', make: auroraAnim },
+  stars: { label: '🌙 Starry night', make: starsAnim },
+  rain: { label: '🌧️ Rain on the window', make: rainAnim },
+};
+// YouTube loops that everyone gets in "My videos". Add { name, ref: '<11-char id>' } entries here.
+const SHARED_LIBRARY = [
+  { name: 'Crackling fireplace (4K)', ref: 'iaQBQp5tgcw' },
+  { name: 'Christmas on Trolly Lane', ref: 'vKfp-iRdp6o' },
+  { name: 'Snoopy cozy winter', ref: 'QF_HxpwthKY' },
+  { name: 'Vintage 1940s Disney Christmas', ref: 'lPEaVkIbEf0' },
+  { name: 'SpongeBob Christmas', ref: 'vzfRM-V0CJY' },
+];
 function startCanvas(kind) {
   if (animKind === kind && anim) return;
   stopCanvas(); animKind = kind; canvas.style.display = 'block';
-  const draw = kind === 'snow' ? snowAnim() : fireAnim();
+  const draw = (ANIMS[kind] || ANIMS.fire).make();
   const loop = (t) => { draw(t); anim = requestAnimationFrame(loop); };
   anim = requestAnimationFrame(loop);
 }
@@ -223,8 +411,9 @@ let currentVisualKey = '', objectUrl = null;
 function visualKey(v) { return v ? v.type + ':' + (v.ref || '') : ''; }
 function visualLabel(v) {
   if (!v) return 'None';
-  return { fire: 'Fireplace (built in)', snow: 'Snowfall (built in)', file: 'Uploaded video: ' + (v.name || 'file'),
-    url: 'Video link', youtube: 'YouTube loop' }[v.type] || v.type;
+  if (ANIMS[v.type]) return ANIMS[v.type].label + ' (built in)';
+  if (v.title) return v.title;
+  return { file: 'Uploaded video: ' + (v.name || 'file'), url: 'Video link', youtube: 'YouTube loop' }[v.type] || v.type;
 }
 async function showVisual(v, force) {
   v = v || { type: 'fire' };
@@ -236,7 +425,7 @@ async function showVisual(v, force) {
   $('#yt-wrap').style.display = 'none'; $('#yt-wrap').classList.remove('ambient');
   if (ytMode === 'ambient' && yt) yt.stopVideo();
   ytMode = null;
-  if (v.type === 'fire' || v.type === 'snow') { startCanvas(v.type); return; }
+  if (ANIMS[v.type]) { startCanvas(v.type); return; }
   stopCanvas();
   if (v.type === 'file' || v.type === 'url') {
     let src = v.ref;
@@ -474,37 +663,66 @@ function openModal(html) { $('#modal-card').innerHTML = html; $('#modal').classL
 function closeModal() { $('#modal').classList.add('hidden'); $('#modal-card').innerHTML = ''; }
 
 // Video picker: resolves to a visual object, or undefined if cancelled. allowNone adds "Use the scene's video".
+function libraryItems() {
+  const shared = SHARED_LIBRARY.map((x) => ({ name: x.name, video: { type: 'youtube', ref: x.ref, title: x.name }, shared: true }));
+  return [...shared, ...(settings.library || [])];
+}
 function pickVideo(current, title, allowNone) {
   return new Promise((resolve) => {
-    const box = el(`<div id="vp" class="card" style="position:fixed;z-index:50;left:50%;top:50%;transform:translate(-50%,-50%)">
+    let choice = current ? { ...current } : null;
+    const box = el(`<div id="vp" class="card" style="position:fixed;z-index:50;left:50%;top:50%;transform:translate(-50%,-50%);width:min(720px,96vw)">
       <h2>${esc(title || 'Choose the video')}</h2>
-      ${allowNone ? '<button class="vopt" data-t="none">Use the scene\'s video</button>' : ''}
-      <button class="vopt" data-t="fire">🔥 Fireplace (built in)</button>
-      <button class="vopt" data-t="snow">❄️ Snowfall (built in)</button>
-      <h3>Your own video file</h3><input type="file" accept="video/*" id="vp-file">
-      <p class="muted">Stays on this device. Short loops (under 500 MB) work best.</p>
-      <h3>Video link (.mp4)</h3><input id="vp-url" placeholder="https://…/video.mp4">
-      <h3>YouTube video (plays muted, on repeat)</h3><input id="vp-yt" placeholder="Paste a YouTube link, e.g. a 10-hour fireplace">
+      ${allowNone ? '<button class="vopt" data-none="1">Use the scene\'s video</button>' : ''}
+      <h3>Built in</h3><div class="tiles" id="vp-built"></div>
+      <h3>My videos</h3><div class="tiles" id="vp-lib"></div>
+      <h3>Add a new video</h3>
+      <input id="vp-yt" placeholder="Paste a YouTube link (plays muted, on repeat)">
+      <input id="vp-url" placeholder="…or a video link ending in .mp4">
+      <input type="file" accept="video/*" id="vp-file">
+      <p class="muted">A video file stays on this device only. Short loops work best.</p>
+      <input id="vp-name" placeholder="Name it, e.g. Cozy fireplace (saved to My videos)">
       <div class="actions"><button id="vp-cancel">Cancel</button><button id="vp-ok" class="primary">Use this</button></div></div>`);
     const shade = el('<div style="position:fixed;inset:0;z-index:49;background:#0008"></div>');
     document.body.append(shade, box);
-    let choice = current ? { ...current } : null;
-    const mark = () => box.querySelectorAll('.vopt').forEach((b) => b.classList.toggle('on',
-      (choice === null && b.dataset.t === 'none') || (choice && b.dataset.t === choice.type)));
-    if (current?.type === 'url') box.querySelector('#vp-url').value = current.ref;
-    if (current?.type === 'youtube') box.querySelector('#vp-yt').value = 'https://youtu.be/' + current.ref;
-    mark();
-    box.querySelectorAll('.vopt').forEach((b) => b.onclick = () => { choice = b.dataset.t === 'none' ? null : { type: b.dataset.t }; mark(); });
+    const tile = (label, v, thumb, removable) => {
+      const b = el(`<button class="tile" data-k="${esc(visualKey(v))}">${thumb ? `<img src="${esc(thumb)}" alt="">` : ''}<span>${esc(label)}</span>${removable ? '<i title="Remove">✕</i>' : ''}</button>`);
+      b.onclick = (e) => {
+        if (e.target.tagName === 'I') { settings.library = settings.library.filter((x) => visualKey(x.video) !== visualKey(v)); saveSettings(); renderTiles(); return; }
+        choice = v; mark();
+      };
+      return b;
+    };
+    const renderTiles = () => {
+      const built = box.querySelector('#vp-built'), lib = box.querySelector('#vp-lib');
+      built.innerHTML = ''; lib.innerHTML = '';
+      for (const [k, a] of Object.entries(ANIMS)) built.appendChild(tile(a.label, { type: k }));
+      const items = libraryItems();
+      if (!items.length) lib.innerHTML = '<p class="muted">Nothing saved yet. Add a video below and give it a name.</p>';
+      for (const it of items) lib.appendChild(tile(it.name, it.video, it.video.type === 'youtube' ? `https://i.ytimg.com/vi/${it.video.ref}/mqdefault.jpg` : '', !it.shared));
+      mark();
+    };
+    const mark = () => {
+      box.querySelectorAll('.tile').forEach((b) => b.classList.toggle('on', !!choice && b.dataset.k === visualKey(choice)));
+      const n = box.querySelector('[data-none]'); if (n) n.classList.toggle('on', choice === null);
+    };
+    const none = box.querySelector('[data-none]'); if (none) none.onclick = () => { choice = null; mark(); };
+    renderTiles();
     const done = (v) => { shade.remove(); box.remove(); resolve(v); };
     box.querySelector('#vp-cancel').onclick = () => done(undefined);
     box.querySelector('#vp-ok').onclick = async () => {
       const f = box.querySelector('#vp-file').files[0], u = box.querySelector('#vp-url').value.trim(), y = box.querySelector('#vp-yt').value.trim();
+      const name = box.querySelector('#vp-name').value.trim();
+      let v = null;
       if (f) { const key = 'v_' + uid(); box.querySelector('#vp-ok').textContent = 'Saving…';
         try { await idb.put(key, f); } catch { toast('Could not save that file (not enough space?)'); return; }
-        return done({ type: 'file', ref: key, name: f.name }); }
-      if (y) { const id = parseYouTube(y); if (!id) return toast('That doesn\'t look like a YouTube link'); return done({ type: 'youtube', ref: id }); }
-      if (u) { if (!/^https?:\/\//.test(u)) return toast('Paste a full link starting with https://'); return done({ type: 'url', ref: u }); }
-      done(choice);
+        v = { type: 'file', ref: key, name: f.name }; }
+      else if (y) { const id = parseYouTube(y); if (!id) return toast('That doesn\'t look like a YouTube link'); v = { type: 'youtube', ref: id }; }
+      else if (u) { if (!/^https?:\/\//.test(u)) return toast('Paste a full link starting with https://'); v = { type: 'url', ref: u }; }
+      if (!v) return done(choice);
+      v.title = name || (v.type === 'file' ? f.name : v.type === 'youtube' ? 'YouTube video' : 'Video link');
+      settings.library = settings.library || [];
+      if (!settings.library.some((x) => visualKey(x.video) === visualKey(v))) { settings.library.push({ name: v.title, video: v }); saveSettings(); }
+      done(v);
     };
   });
 }
@@ -642,7 +860,7 @@ $('#opt-sdk').onchange = (e) => { settings.useSdk = e.target.checked; saveSettin
 $('#pick-default').onclick = async () => { const v = await pickVideo(settings.defaultVideo, 'Default background'); if (v) { settings.defaultVideo = v; saveSettings(); renderSettings(); currentVisualKey = ''; showVisual(visualFor(state.trackId, state.context)); } };
 $('#logout').onclick = () => { store.del('token'); location.reload(); };
 $('#export').onclick = async () => {
-  const text = JSON.stringify({ scenes, defaultVideo: settings.defaultVideo });
+  const text = JSON.stringify({ scenes, defaultVideo: settings.defaultVideo, library: (settings.library || []).filter((x) => x.video.type !== 'file') });
   try { await navigator.clipboard.writeText(text); toast('Scenes copied. Open the page on your other device and tap Paste scenes.'); }
   catch { prompt('Copy this text:', text); }
 };
@@ -650,7 +868,8 @@ $('#import').onclick = async () => {
   let text; try { text = await navigator.clipboard.readText(); } catch { text = prompt('Paste the scenes text here:'); }
   try { const j = JSON.parse(text); if (!Array.isArray(j.scenes)) throw 0;
     for (const s of j.scenes) { const i = scenes.findIndex((x) => x.id === s.id); if (i >= 0) scenes[i] = s; else scenes.push(s); }
-    if (j.defaultVideo) settings.defaultVideo = j.defaultVideo; saveScenes(); saveSettings(); renderScenes(); toast(`Added ${j.scenes.length} scenes`);
+    if (j.defaultVideo) settings.defaultVideo = j.defaultVideo;
+    for (const it of j.library || []) if (!settings.library.some((x) => visualKey(x.video) === visualKey(it.video))) settings.library.push(it); saveScenes(); saveSettings(); renderScenes(); toast(`Added ${j.scenes.length} scenes`);
   } catch { toast('That text isn\'t a scenes copy'); }
 };
 

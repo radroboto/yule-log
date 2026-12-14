@@ -79,3 +79,9 @@ input, select { width: 100%; background: #00000055; border: 1px solid #ffffff26;
 .actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 18px; }
 .vopt { display: block; width: 100%; text-align: left; margin: 6px 0; }
 .vopt.on { border-color: #e8572a; background: #e8572a33; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.tile { position: relative; display: flex; flex-direction: column; gap: 6px; align-items: flex-start; text-align: left; padding: 10px; font-size: 14px; }
+.tile img { width: 100%; aspect-ratio: 16/9; object-fit: cover; border-radius: 6px; }
+.tile.on { border-color: #e8572a; background: #e8572a33; }
+.tile i { position: absolute; top: 4px; right: 6px; font-style: normal; font-size: 12px; opacity: .6; padding: 4px; }
+.tile i:hover { opacity: 1; }
