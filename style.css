@@ -19,11 +19,13 @@ body.interact #btn-ad { background: #e8572a; }
 body.mv #yt-wrap { display: block; }
 
 .hud { position: fixed; z-index: 10; transition: opacity .6s; }
-body.idle .hud { opacity: 0; pointer-events: none; }
+body.idle .hud:not(#nowplaying) { opacity: 0; pointer-events: none; }
+body.idle #nowplaying { bottom: max(24px, env(safe-area-inset-bottom)); }  /* slides down when the controls hide */
 body.idle { cursor: none; }
 
 #nowplaying { left: max(24px, env(safe-area-inset-left)); bottom: 96px; display: flex; gap: 14px; align-items: center;
-  max-width: 70vw; text-shadow: 0 2px 8px #000c; }
+  max-width: 70vw; text-shadow: 0 2px 8px #000c; transition: bottom .6s;
+  background: #0008; padding: 10px 18px 10px 10px; border-radius: 14px; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
 #np-art { width: 64px; height: 64px; border-radius: 8px; object-fit: cover; box-shadow: 0 4px 18px #0009; }
 #np-art:not([src]), #np-art[src=""] { display: none; }
 #np-title { font-size: 22px; font-weight: 600; }

@@ -370,6 +370,15 @@ const SHARED_LIBRARY = [
   { name: 'Snoopy cozy winter', ref: 'QF_HxpwthKY' },
   { name: 'Vintage 1940s Disney Christmas', ref: 'lPEaVkIbEf0' },
   { name: 'SpongeBob Christmas', ref: 'vzfRM-V0CJY' },
+  // Ad-free: plain video files, not YouTube. Free licence (Mixkit) or public domain (Internet Archive).
+  { name: 'Christmas fireplace', url: 'https://assets.mixkit.co/videos/2707/2707-720.mp4' },
+  { name: 'Burning logs close-up', url: 'https://assets.mixkit.co/videos/25027/25027-720.mp4' },
+  { name: 'Christmas tree lights', url: 'https://assets.mixkit.co/videos/44562/44562-720.mp4' },
+  { name: 'Snow in a foggy forest', url: 'https://assets.mixkit.co/videos/35040/35040-720.mp4' },
+  { name: 'Vintage Christmas cartoons, 1930s-40s (51 min)', url: 'https://archive.org/download/CHRISTMASCARTOONSANDASSORTEDOTHERS1930s1940s/CHRISTMAS_STORIES_FROM_THE_30s_AND_40s_mpeg2video_mpeg2video_512kb.mp4' },
+  { name: 'Santa and the Fairy Snow Queen (1949)', url: 'https://archive.org/download/2357_Santa_and_the_Fairy_Snow_Queen_07_25_41_00/2357_Santa_and_the_Fairy_Snow_Queen_07_25_41_00.mp4' },
+  { name: 'Rudolph the Red-Nosed Reindeer (1948)', url: 'https://archive.org/download/RudolphTheRed-nosedReindeer1948/RudolphTheRed-nosedReindeer1948_512kb.mp4' },
+  { name: 'Christmas Comes But Once a Year (1936)', url: 'https://archive.org/download/Christmas_Comes_But_Once_A_Year_1936/Christmas_Comes_But_Once_A_Year_1936_512kb.mp4' },
 ];
 function startCanvas(kind) {
   if (animKind === kind && anim) return;
@@ -407,6 +416,7 @@ function onYTError() {
 
 /* ---------------- background visuals ---------------- */
 const videoEl = $('#video');
+videoEl.onerror = () => { if (videoEl.style.display === 'block') { toast('That video couldn\'t load, using the fireplace'); currentVisualKey = ''; showVisual({ type: 'fire' }); } };
 let currentVisualKey = '', objectUrl = null;
 function visualKey(v) { return v ? v.type + ':' + (v.ref || '') : ''; }
 function visualLabel(v) {
@@ -681,7 +691,9 @@ function closeModal() { $('#modal').classList.add('hidden'); $('#modal-card').in
 
 // Video picker: resolves to a visual object, or undefined if cancelled. allowNone adds "Use the scene's video".
 function libraryItems() {
-  const shared = SHARED_LIBRARY.map((x) => ({ name: x.name, video: { type: 'youtube', ref: x.ref, title: x.name }, shared: true }));
+  const shared = [...SHARED_LIBRARY].sort((a, b) => !!b.url - !!a.url).map((x) => x.url
+    ? { name: '✓ No ads · ' + x.name, video: { type: 'url', ref: x.url, title: x.name }, shared: true }
+    : { name: x.name, video: { type: 'youtube', ref: x.ref, title: x.name }, shared: true });
   return [...shared, ...(settings.library || [])];
 }
 function pickVideo(current, title, allowNone) {
