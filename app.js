@@ -934,7 +934,10 @@ $('#welcome-change').onclick = () => { $('#welcome-setup').classList.remove('hid
 
 /* ---------------- start ---------------- */
 (async function init() {
-  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then((r) => r.update()).catch(() => {});
+  // when a new version takes over, reload once so it shows straight away
+  let reloaded = false;
+  navigator.serviceWorker?.addEventListener('controllerchange', () => { if (!reloaded) { reloaded = true; location.reload(); } });
   showVisual(settings.defaultVideo);
   loadYT();   // get the YouTube player ready early so music videos start faster
   try { await handleRedirect(); } catch (e) { toast(e.message, 6000); }
