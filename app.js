@@ -367,9 +367,19 @@ const ANIMS = {
 const SHARED_LIBRARY = [
   { name: 'Crackling fireplace (4K)', ref: 'iaQBQp5tgcw' },
   { name: 'Christmas on Trolly Lane', ref: 'vKfp-iRdp6o' },
-  { name: 'Snoopy cozy winter', ref: 'QF_HxpwthKY' },
+  { name: 'Snoopy cozy winter (Apple TV)', ref: 'QF_HxpwthKY', studio: true },
   { name: 'Vintage 1940s Disney Christmas', ref: 'lPEaVkIbEf0' },
   { name: 'SpongeBob Christmas', ref: 'vzfRM-V0CJY' },
+  // Official studio channels (like the Apple TV Snoopy one): these usually run without ads, not guaranteed.
+  { name: 'The Muppets Yule Log', ref: 'dFUAkdwrOT4', studio: true },
+  { name: 'Disneyland Grand Californian Yule Log', ref: 'IrUf7gQm_7s', studio: true },
+  { name: 'A Pixar Fireplace', ref: 'ajrOSy4wAMQ', studio: true },
+  { name: 'Freeform Christmas Yule Log', ref: '3RhdO1-k83g', studio: true },
+  { name: 'A Toy Story Christmas', ref: '4rpQwzD2Xrc', studio: true },
+  { name: 'Home Sweet Home Alone Yule Log', ref: 'eLajMRZxEXY', studio: true },
+  { name: 'Frozen 2 Bruni fireside', ref: '1NIlVr_H68w', studio: true },
+  { name: 'Beauty and the Beast fireside', ref: '91Zk2pHv2KA', studio: true },
+  { name: 'Disney Holiday Log Jam', ref: 'h8RGeJILBt0', studio: true },
   // Ad-free: plain video files, not YouTube. Free licence (Mixkit) or public domain (Internet Archive).
   { name: 'Christmas fireplace', url: 'https://assets.mixkit.co/videos/2707/2707-720.mp4' },
   { name: 'Burning logs close-up', url: 'https://assets.mixkit.co/videos/25027/25027-720.mp4' },
@@ -586,12 +596,13 @@ $('#btn-device').onclick = pickDevice;
 $('#btn-songvideo').onclick = songVideoDialog;
 // Ads: YouTube may show an ad before a video. This lets taps through to YouTube for 20 seconds so its Skip button works.
 let interactTimer;
-$('#btn-ad').onclick = () => {
-  const on = !document.body.classList.contains('interact');
+function setInteract(on) {
   document.body.classList.toggle('interact', on); clearTimeout(interactTimer);
-  if (on) { toast('Tap Skip Ad on the video when it shows up. The controls come back in 20 seconds.', 5000);
-    interactTimer = setTimeout(() => { document.body.classList.remove('interact'); wake(); }, 20000); }
-};
+  if (on) { toast('Tap Skip Ad on the video (usually bottom right).', 5000); interactTimer = setTimeout(() => setInteract(false), 45000); }
+  else wake();
+}
+$('#btn-ad').onclick = () => setInteract(true);
+$('#ad-done').onclick = () => setInteract(false);
 setInterval(() => document.body.classList.toggle('yt', !!ytMode), 1000);
 // Simple mode: keep whatever Spotify is playing, just change the video.
 $('#btn-video').onclick = async () => {
@@ -691,9 +702,10 @@ function closeModal() { $('#modal').classList.add('hidden'); $('#modal-card').in
 
 // Video picker: resolves to a visual object, or undefined if cancelled. allowNone adds "Use the scene's video".
 function libraryItems() {
-  const shared = [...SHARED_LIBRARY].sort((a, b) => !!b.url - !!a.url).map((x) => x.url
+  const rank = (x) => x.url ? 0 : x.studio ? 1 : 2;
+  const shared = [...SHARED_LIBRARY].sort((a, b) => rank(a) - rank(b)).map((x) => x.url
     ? { name: '✓ No ads · ' + x.name, video: { type: 'url', ref: x.url, title: x.name }, shared: true }
-    : { name: x.name, video: { type: 'youtube', ref: x.ref, title: x.name }, shared: true });
+    : { name: (x.studio ? '🎬 Studio · ' : '') + x.name, video: { type: 'youtube', ref: x.ref, title: x.name }, shared: true });
   return [...shared, ...(settings.library || [])];
 }
 function pickVideo(current, title, allowNone) {

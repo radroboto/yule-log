@@ -15,7 +15,11 @@ code { font-size: 13px; background: #ffffff14; padding: 2px 6px; border-radius: 
 #yt-wrap.ambient iframe { transform: scale(1.35); } /* hide YouTube chrome on loops */
 body.interact #yt-wrap iframe { pointer-events: auto; transform: none; }  /* "Skip ad": let taps reach YouTube */
 body:not(.yt) #btn-ad { display: none; }
-body.interact #btn-ad { background: #e8572a; }
+body.interact #yt-wrap { z-index: 25; }          /* video on top of everything so YouTube's Skip button can be tapped */
+body.interact .hud { display: none !important; }
+#ad-done { display: none; position: fixed; z-index: 26; top: max(16px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%);
+  background: #e8572a; border: 0; color: #fff; font-weight: 600; padding: 10px 18px; border-radius: 30px; box-shadow: 0 4px 16px #0008; }
+body.interact #ad-done { display: block; }
 body.mv #yt-wrap { display: block; }
 
 .hud { position: fixed; z-index: 10; transition: opacity .6s; }
@@ -91,3 +95,4 @@ input, select { width: 100%; background: #00000055; border: 1px solid #ffffff26;
 .tile.on { border-color: #e8572a; background: #e8572a33; }
 .tile i { position: absolute; top: 4px; right: 6px; font-style: normal; font-size: 12px; opacity: .6; padding: 4px; }
 .tile i:hover { opacity: 1; }
+body.interact #toast { top: 80px; }
