@@ -936,7 +936,7 @@ $('#welcome-change').onclick = () => { $('#welcome-setup').classList.remove('hid
 (async function init() {
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then((r) => r.update()).catch(() => {});
   // when a new version takes over, reload once so it shows straight away
-  let reloaded = false;
+  let reloaded = !navigator.serviceWorker?.controller;   // first visit: nothing old to replace
   navigator.serviceWorker?.addEventListener('controllerchange', () => { if (!reloaded) { reloaded = true; location.reload(); } });
   showVisual(settings.defaultVideo);
   loadYT();   // get the YouTube player ready early so music videos start faster
